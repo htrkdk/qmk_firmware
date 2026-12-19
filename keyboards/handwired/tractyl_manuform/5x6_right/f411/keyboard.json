@@ -18,7 +18,16 @@
     "audio": {
         "driver": "pwm_hardware"
     },
+    "split": {
+        "handedness": {
+            "pin": "C14"
+        },
+        "serial": {
+            "driver": "usart"
+        },
+    },
     "ws2812": {
+        "external_pullup": true,
         "pin": "A1",
         "driver": "pwm"
     },

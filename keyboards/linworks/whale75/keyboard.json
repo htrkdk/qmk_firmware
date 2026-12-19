@@ -5,8 +5,12 @@
     "usb": {
         "vid": "0x4C58",
         "pid": "0x0001",
-        "device_version": "0.0.1",
-        "force_nkro": true
+        "device_version": "0.0.1"
+    },
+    "host": {
+        "default": {
+            "nkro": true
+        }
     },
     "rgblight": {
         "led_count": 18,
@@ -18,14 +22,13 @@
         }
     },
     "ws2812": {
+        "external_pullup": true,
         "pin": "B9",
         "driver": "pwm"
     },
     "features": {
         "backlight": true,
         "bootmagic": true,
-        "command": false,
-        "console": false,
         "encoder": true,
         "extrakey": true,
         "mousekey": false,

@@ -39,6 +39,7 @@
     "levels": 4
   },
   "ws2812": {
+    "external_pullup": true,
     "pin": "B2",
     "driver": "pwm"
   },
@@ -53,6 +54,9 @@
           {"pin_a": "C15", "pin_b": "C14", "resolution": 2}
         ]
       }
+    },
+    "serial": {
+      "driver": "usart"
     },
     "transport": {
       "sync": {
