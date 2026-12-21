@@ -26,8 +26,6 @@ enum custom_keycodes {
   OUT_TOG
 };
 
-static os_variant_t detected_os = OS_UNSURE;
-
 typedef union {
   uint32_t raw;
   struct {
@@ -84,9 +82,9 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   //|--------+--------+--------+--------+--------+--------|   |--------+--------+--------+--------+--------+--------+--------+--------+--------|
       XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,     RGB_RST, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,
   //|--------+--------+--------+--------+--------+--------|   |--------+--------+--------+--------+--------+--------+--------+--------|
-      XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,     RGB_TOG, RGB_MOD, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,
+      XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,     UG_TOGG, UG_NEXT, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,
   //|--------+--------+--------+--------+--------+--------|   |--------+--------+--------+--------+--------+--------+--------|
-      XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,     RGB_VAD, RGB_VAI, RGB_HUD, RGB_HUI, RGB_SAD, RGB_SAI, XXXXXXX,
+      XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX, XXXXXXX,     UG_VALD, UG_VALU, UG_HUED, UG_HUEU, UG_SATD, UG_SATU, XXXXXXX,
   //|--------+--------+--------+--------+--------+--------|   |--------+--------+--------+--------+--------+--------+--------|
                XXXXXXX,          XXXXXXX, XXXXXXX, XXXXXXX,     XXXXXXX, XXXXXXX,          KC_STOP, XXXXXXX 
           //`---------------------------------------------|   |--------------------------------------------'
@@ -133,7 +131,7 @@ int RGB_current_mode;
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   switch (keycode) {
     #ifdef RGBLIGHT_ENABLE
-      case RGB_MOD:
+      case QK_UNDERGLOW_MODE_NEXT:
         if (record->event.pressed) {
           rgblight_mode(RGB_current_mode);
           rgblight_step();
@@ -162,24 +160,22 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
   return process_record_user_a2j(keycode, record);
 }
 
-void housekeeping_task_user(void) {
-  // OS detection
-  if (detected_os != detected_host_os()) {
-    detected_os = detected_host_os();
-
-    switch (detected_host_os()) {
-      case OS_IOS:
-      case OS_MACOS:
-        layer_move(_MAC);
-        break;
-      case OS_WINDOWS:
-        if (!user_config.is_jis_mode) {
-          set_jis_mode(true);
-        }
-        break;
-      default:
-        ;
-    }
+// OS detection
+bool process_detected_host_os_user(os_variant_t detected_os) {
+  switch (detected_os) {
+    case OS_IOS:
+    case OS_MACOS:
+      layer_move(_MAC);
+      break;
+    case OS_WINDOWS:
+      if (!user_config.is_jis_mode) {
+        set_jis_mode(true);
+      }
+      break;
+    default:
+      ;
   }
+
+  return true;
 }
 
