@@ -6,11 +6,12 @@ import json
 
 from milc import cli
 
+import qmk.path
 from qmk.datetime import current_datetime
 from qmk.info import info_json
 from qmk.json_schema import json_load
 from qmk.keymap import list_keymaps
-from qmk.keyboard import find_readme, list_keyboards
+from qmk.keyboard import find_readme, list_keyboards, keyboard_alias_definitions
 from qmk.keycodes import load_spec, list_versions, list_languages
 
 DATA_PATH = Path('data')
@@ -22,15 +23,18 @@ def _list_constants(output_folder):
     """Produce a map of available constants
     """
     ret = {}
-    for file in (output_folder / 'constants').glob('**/*_[0-9].[0-9].[0-9].json'):
-        name, version = file.stem.rsplit('_', 1)
+    for file in (output_folder / 'constants').glob('**/*.json'):
+        name, _, version = file.stem.rpartition('_')
+        parts = version.split('.')
+        if not name or len(parts) != 3 or not all(part.isascii() and part.isdigit() for part in parts):
+            continue
         if name not in ret:
             ret[name] = []
         ret[name].append(version)
 
     # Ensure content is sorted
     for name in ret:
-        ret[name] = sorted(ret[name])
+        ret[name] = sorted(ret[name], key=lambda version: tuple(map(int, version.split('.'))))
 
     return ret
 
@@ -126,12 +130,21 @@ def generate_api(cli):
 
         # Populate the list of JSON keymaps
         for keymap in list_keymaps(keyboard_name, c=False, fullpath=True):
+            keymap_rel = qmk.path.under_qmk_firmware(keymap)
+            if keymap_rel is None:
+                cli.log.debug('Skipping keymap %s (not in qmk_firmware)', keymap)
+                continue
+
+            if (keymap_rel / 'keymap.c').exists():
+                cli.log.debug('Skipping keymap %s (not pure dd keymap)', keymap)
+                continue
+
             kb_json['keymaps'][keymap.name] = {
                 # TODO: deprecate 'url' as consumer needs to know its potentially hjson
-                'url': f'https://raw.githubusercontent.com/qmk/qmk_firmware/master/{keymap}/keymap.json',
+                'url': f'https://raw.githubusercontent.com/qmk/qmk_firmware/master/{keymap_rel}/keymap.json',
 
                 # Instead consumer should grab from API and not repo directly
-                'path': (keymap / 'keymap.json').as_posix(),
+                'path': (keymap_rel / 'keymap.json').as_posix(),
             }
 
         keyboard_dir.mkdir(parents=True, exist_ok=True)
@@ -166,7 +179,7 @@ def generate_api(cli):
 
     # Generate data for the global files
     keyboard_list = sorted(kb_all)
-    keyboard_aliases = json_load(Path('data/mappings/keyboard_aliases.hjson'))
+    keyboard_aliases = keyboard_alias_definitions()
     keyboard_metadata = {
         'last_updated': current_datetime(),
         'keyboards': keyboard_list,
